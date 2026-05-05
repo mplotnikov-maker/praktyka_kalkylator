@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор оцінок</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cyan: #00c8d4;
+  --black: #0a0a0a;
+  --card: #111;
+  --card2: #1c1c1c;
+  --white: #fff;
+  --gray: #f0f0f0;
+  --muted: #888;
+  --danger: #ff5c5c;
+  --r: 20px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Manrope', sans-serif; background: var(--cyan); min-height: 100vh; }
+
+.page { display: none; min-height: 100vh; flex-direction: column; align-items: center; padding: 36px 16px 56px; }
+.page.active { display: flex; animation: up .3s ease; }
+@keyframes up { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+h1 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  font-weight: 900; color: var(--black);
+  margin-bottom: 28px; letter-spacing: -1px; text-align: center;
+}
+
+/* кнопки */
+button { cursor: pointer; font-family: 'Manrope', sans-serif; border: none; transition: .2s; }
+.btn-dark { background: var(--card2); color: var(--white); border-radius: var(--r); padding: 18px 24px; font-family: 'Unbounded', sans-serif; font-size: .97rem; font-weight: 700; text-align: center; }
+.btn-dark:hover { background: #252525; transform: scale(1.01); }
+.btn-gray { background: var(--gray); color: #444; border-radius: 50px; padding: 13px 28px; font-size: .95rem; font-weight: 700; min-width: 140px; }
+.btn-gray:hover { background: #ddd; transform: scale(1.03); }
+.btn-cyan { background: var(--black); color: var(--cyan); border: 2px solid var(--cyan); border-radius: 50px; padding: 12px 28px; font-size: .95rem; font-weight: 700; min-width: 140px; }
+.btn-cyan:hover { background: #0d2729; transform: scale(1.03); }
+.btn-danger { background: transparent; color: var(--danger); border: 2px solid var(--danger); border-radius: 50px; padding: 12px 28px; font-size: .95rem; font-weight: 700; min-width: 140px; }
+.btn-danger:hover { background: #2a0000; transform: scale(1.03); }
+.btn-add-grade { background: var(--gray); color: var(--black); border-radius: 50px; padding: 11px 20px; font-size: .88rem; font-weight: 700; align-self: flex-start; }
+.btn-add-grade:hover { background: #ddd; }
+.btn-del { background: #ffe0e0; color: var(--danger); border-radius: 50%; width: 34px; height: 34px; font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.btn-del:hover { background: #ffc5c5; }
+.back-btn { background: none; color: var(--black); font-size: .92rem; font-weight: 700; opacity: .7; align-self: flex-start; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.back-btn:hover { opacity: 1; }
+
+/* інпути */
+input[type=text], input[type=number] {
+  background: var(--gray); border: none; border-radius: 50px;
+  padding: 12px 20px; font-size: .95rem; font-family: 'Manrope', sans-serif;
+  color: var(--black); outline: none; text-align: center; transition: box-shadow .2s; width: 100%;
+}
+input::placeholder { color: #aaa; }
+input:focus { box-shadow: 0 0 0 3px var(--cyan); }
+
+/* картки */
+.wrap { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px; }
+.black-card { background: var(--black); border-radius: var(--r); padding: 28px 32px; }
+.dark-card { background: var(--card); border-radius: var(--r); padding: 22px 28px; }
+.white-card { background: var(--white); border-radius: var(--r); padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+
+/* summary */
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.lbl { color: var(--muted); font-size: .82rem; margin-bottom: 6px; }
+.big { font-family: 'Unbounded', sans-serif; font-size: 3rem; color: var(--white); font-weight: 900; line-height: 1; }
+.count-txt { color: var(--muted); font-size: .88rem; text-align: right; }
+
+/* предмет картка */
+.subj-card { display: flex; align-items: center; justify-content: space-between; cursor: pointer; gap: 12px; transition: .2s; }
+.subj-card:hover { background: #1a1a1a !important; transform: scale(1.01); }
+.subj-name { font-weight: 700; color: var(--white); font-size: .98rem; margin-bottom: 4px; }
+.subj-cnt { color: var(--muted); font-size: .8rem; }
+.subj-avg { color: var(--white); font-size: .97rem; font-weight: 600; white-space: nowrap; }
+
+/* форма */
+.wlbl { font-size: .85rem; color: #555; font-weight: 600; }
+.grade-row { display: flex; gap: 10px; align-items: center; }
+.grade-row input { flex: 1; width: auto; }
+.grades-list { display: flex; flex-direction: column; gap: 10px; }
+.form-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.err { color: var(--danger); font-size: .83rem; text-align: center; min-height: 18px; }
+
+/* деталі */
+.ds-score { font-family: 'Unbounded', sans-serif; font-size: 3.2rem; color: var(--white); font-weight: 900; }
+.ds-sub { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+.grade-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1f1f1f; }
+.grade-item:last-child { border-bottom: none; }
+.gi-lbl { color: var(--white); font-size: .92rem; }
+.gi-val { font-family: 'Unbounded', sans-serif; font-size: 1rem; font-weight: 700; }
+.list-header { color: var(--muted); font-size: .82rem; font-weight: 600; margin-bottom: 14px; text-transform: uppercase; letter-spacing: .5px; }
+.actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.empty { color: var(--muted); text-align: center; padding: 20px 0; font-size: .92rem; }
+
+/* кольори балів */
+.hi { color: #4cd97b !important; }
+.mi { color: #f5c242 !important; }
+.lo { color: #ff5c5c !important; }
+</style>
+</head>
+<body>
+
+<!-- ГОЛОВНА -->
+<div class="page active" id="pg-home">
+  <h1>Головна</h1>
+  <div class="wrap">
+    <div class="black-card">
+      <div class="summary">
+        <div>
+          <div class="lbl">Загальний середній бал</div>
+          <div class="big" id="overall">—</div>
+        </div>
+        <div class="count-txt" id="s-count">0 предметів</div>
+      </div>
+    </div>
+    <button class="btn-dark" onclick="openForm()">+ додати предмет</button>
+    <div id="s-list"></div>
+  </div>
+</div>
+
+<!-- ФОРМА -->
+<div class="page" id="pg-form">
+  <h1 id="form-title">Новий предмет</h1>
+  <div class="wrap">
+    <div class="white-card">
+      <div class="wlbl">Назва предмета</div>
+      <input type="text" id="inp-name" placeholder="Наприклад: математика">
+    </div>
+    <div class="white-card">
+      <div class="wlbl">Оцінки</div>
+      <div class="grades-list" id="grades-list"></div>
+      <button class="btn-add-grade" onclick="addRow()">+ додати оцінку</button>
+    </div>
+    <div class="err" id="form-err"></div>
+    <div class="form-actions">
+      <button class="btn-gray" onclick="goHome()">Скасувати</button>
+      <button class="btn-gray" onclick="saveSubject()">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<!-- ДЕТАЛІ -->
+<div class="page" id="pg-detail">
+  <button class="back-btn" onclick="goHome()">← Назад</button>
+  <h1 id="d-title"></h1>
+  <div class="wrap">
+    <div class="black-card">
+      <div class="lbl">Середній бал</div>
+      <div class="ds-score" id="d-score"></div>
+      <div class="ds-sub" id="d-cnt"></div>
+    </div>
+    <div class="dark-card">
+      <div class="list-header">Всі оцінки</div>
+      <div id="d-grades"></div>
+    </div>
+    <div class="actions">
+      <button class="btn-cyan" onclick="editSubject()">✏️ Редагувати</button>
+      <button class="btn-danger" onclick="deleteSubject()">🗑 Видалити</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let subjects = JSON.parse(localStorage.getItem('grades') || '[]');
+let editIdx = null, viewIdx = null;
+const $ = id => document.getElementById(id);
+const save = () => localStorage.setItem('grades', JSON.stringify(subjects));
+const avg = arr => arr.reduce((a,b) => a+b, 0) / arr.length;
+const cls = v => v >= 10 ? 'hi' : v >= 7 ? 'mi' : 'lo';
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const plural = (n,a,b,c) => { const m=n%10,M=n%100; return m===1&&M!==11?a:[2,3,4].includes(m)&&![12,13,14].includes(M)?b:c; };
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  $(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function goHome() {
+  if (!subjects.length) {
+    $('overall').textContent = '—';
+    $('overall').className = 'big';
+    $('s-count').textContent = '0 предметів';
+    $('s-list').innerHTML = '<div class="empty">Поки що немає предметів. Додайте перший!</div>';
+  } else {
+    const avgs = subjects.map(s => avg(s.grades));
+    const ov = (avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(2);
+    $('overall').textContent = ov;
+    $('overall').className = 'big ' + cls(+ov);
+    $('s-count').textContent = subjects.length + ' ' + plural(subjects.length,'предмет','предмети','предметів');
+    $('s-list').innerHTML = subjects.map((s,i) => {
+      const a = avg(s.grades).toFixed(2), n = s.grades.length;
+      return `<div class="dark-card subj-card" onclick="openDetail(${i})">
+        <div><div class="subj-name">${esc(s.name)}</div><div class="subj-cnt">${n} ${plural(n,'оцінка','оцінки','оцінок')}</div></div>
+        <div class="subj-avg ${cls(+a)}">Середній бал: ${a}</div>
+      </div>`;
+    }).join('');
+  }
+  showPage('pg-home');
+}
+
+function openForm(idx = null) {
+  editIdx = idx;
+  $('form-title').textContent = idx !== null ? 'Редагувати предмет' : 'Новий предмет';
+  $('form-err').textContent = '';
+  $('grades-list').innerHTML = '';
+  if (idx !== null) {
+    $('inp-name').value = subjects[idx].name;
+    subjects[idx].grades.forEach(g => addRow(g));
+  } else {
+    $('inp-name').value = '';
+    addRow();
+  }
+  showPage('pg-form');
+}
+
+function addRow(val = '') {
+  const row = document.createElement('div');
+  row.className = 'grade-row';
+  row.innerHTML = `<input type="number" min="1" max="12" step="1" placeholder="Оцінка (1-12)" value="${val}">
+    <button class="btn-del" onclick="this.parentElement.remove()">×</button>`;
+  $('grades-list').appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function saveSubject() {
+  const name = $('inp-name').value.trim();
+  const err = $('form-err');
+  if (!name) { err.textContent = 'Введіть назву предмета'; return; }
+  const grades = [];
+  for (const inp of $('grades-list').querySelectorAll('input')) {
+    if (!inp.value) continue;
+    const v = +inp.value;
+    if (!Number.isInteger(v) || v < 1 || v > 12) { err.textContent = 'Оцінки мають бути від 1 до 12'; return; }
+    grades.push(v);
+  }
+  if (!grades.length) { err.textContent = 'Додайте хоча б одну оцінку'; return; }
+  if (editIdx !== null) subjects[editIdx] = { name, grades };
+  else subjects.push({ name, grades });
+  save();
+  goHome();
+}
+
+function openDetail(i) {
+  viewIdx = i;
+  const s = subjects[i];
+  const a = avg(s.grades).toFixed(2), n = s.grades.length;
+  $('d-title').textContent = s.name;
+  $('d-score').textContent = a;
+  $('d-score').className = 'ds-score ' + cls(+a);
+  $('d-cnt').textContent = n + ' ' + plural(n,'оцінка','оцінки','оцінок');
+  $('d-grades').innerHTML = s.grades.map((g,i) =>
+    `<div class="grade-item"><span class="gi-lbl">Оцінка ${i+1}</span><span class="gi-val ${cls(g)}">${g}</span></div>`
+  ).join('');
+  showPage('pg-detail');
+}
+
+function editSubject() { openForm(viewIdx); }
+
+function deleteSubject() {
+  if (!confirm(`Видалити "${subjects[viewIdx].name}"?`)) return;
+  subjects.splice(viewIdx, 1);
+  save();
+  goHome();
+}
+
+goHome();
+</script>
+</body>
+</html>
